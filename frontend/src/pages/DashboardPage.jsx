@@ -1,6 +1,7 @@
 // pages/DashboardPage.jsx
 // Main dashboard. Fetches summary + chart data from GET /api/transactions/dashboard.
-// Shows: balance cards, recent transactions, monthly chart, category breakdown.
+// Shows: balance cards, recent transactions, monthly chart, category breakdown,
+//        daily spending table, and category spending list.
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -10,6 +11,8 @@ import SummaryCard from "../components/common/SummaryCard";
 import TransactionCard from "../components/common/TransactionCard";
 import MonthlyChart from "../components/charts/MonthlyChart";
 import CategoryChart from "../components/charts/CategoryChart";
+import DailySpendingTable from "../components/common/DailySpendingTable";
+import CategorySpendingList from "../components/common/CategorySpendingList";
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -28,7 +31,7 @@ export default function DashboardPage() {
   if (loading) return <div className="spinner" />;
   if (error) return <p style={{ color: "var(--danger)", padding: "2rem" }}>{error}</p>;
 
-  const { summary, recent_transactions, monthly_data, category_breakdown } = data;
+  const { summary, recent_transactions, monthly_data, category_breakdown, daily_data } = data;
 
   return (
     <div style={styles.page} className="fade-in">
@@ -50,7 +53,7 @@ export default function DashboardPage() {
           icon="🏦"
           color={summary.balance >= 0 ? "accent" : "danger"}
         />
-        <SummaryCard title="Total Income"  value={summary.total_income}  icon="💰" color="success" />
+        <SummaryCard title="Total Income" value={summary.total_income} icon="💰" color="success" />
         <SummaryCard title="Total Expense" value={summary.total_expense} icon="💸" color="danger" />
       </div>
 
@@ -58,6 +61,12 @@ export default function DashboardPage() {
       <div style={styles.chartsGrid}>
         <MonthlyChart data={monthly_data} />
         <CategoryChart data={category_breakdown} />
+      </div>
+
+      {/* Daily Spending + Category List side by side */}
+      <div style={styles.insightsGrid}>
+        <DailySpendingTable data={daily_data} />
+        <CategorySpendingList data={category_breakdown} />
       </div>
 
       {/* Recent Transactions */}
@@ -102,6 +111,11 @@ const styles = {
     gap: "1rem",
   },
   chartsGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(2, 1fr)",
+    gap: "1rem",
+  },
+  insightsGrid: {
     display: "grid",
     gridTemplateColumns: "repeat(2, 1fr)",
     gap: "1rem",

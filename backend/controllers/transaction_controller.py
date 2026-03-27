@@ -143,15 +143,18 @@ def get_dashboard(current_user):
       - last 5 recent transactions
       - monthly chart data
       - category breakdown for pie chart
+      - daily spending data (expense total per day)
     """
     summary = TransactionModel.get_summary(current_user["id"])
     recent = TransactionModel.get_all(current_user["id"])[:5]
     monthly = TransactionModel.get_monthly_data(current_user["id"])
     categories = TransactionModel.get_category_breakdown(current_user["id"])
+    daily = TransactionModel.get_daily_data(current_user["id"])
 
     return jsonify({
         "summary": summary,
         "recent_transactions": recent,
         "monthly_data": monthly,
-        "category_breakdown": categories
+        "category_breakdown": categories,
+        "daily_data": daily,
     }), 200

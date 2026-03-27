@@ -192,3 +192,23 @@ class TransactionModel:
         rows = cursor.fetchall()
         conn.close()
         return [dict(row) for row in rows]
+
+    @staticmethod
+    def get_daily_data(user_id):
+        """
+        Returns total expense per day for the user, ordered by most recent date first.
+        Used for the daily spending breakdown table on the dashboard.
+        """
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute(
+            """SELECT date, SUM(amount) AS total
+               FROM transactions
+               WHERE user_id = ? AND type = 'expense'
+               GROUP BY date
+               ORDER BY date DESC""",
+            (user_id,)
+        )
+        rows = cursor.fetchall()
+        conn.close()
+        return [dict(row) for row in rows]
