@@ -158,3 +158,44 @@ def get_dashboard(current_user):
         "category_breakdown": categories,
         "daily_data": daily,
     }), 200
+
+
+def archive_month(current_user):
+    """
+    POST /api/transactions/archive
+    Archives the current active transactions if total_income == total_expense > 0.
+    """
+    summary = TransactionModel.get_summary(current_user["id"])
+    if summary["total_income"] == summary["total_expense"] and summary["total_income"] > 0:
+        import datetime
+        group_name = f"History - {datetime.datetime.now().strftime('%B %Y')}"
+        rows = TransactionModel.archive_active_transactions(current_user["id"], group_name)
+        return jsonify({"message": f"Archived {rows} transactions", "group": group_name}), 200
+    else:
+        return jsonify({"error": "Income must equal expense and be greater than 0 to archive"}), 400
+
+
+def get_history(current_user):
+    """
+    GET /api/transactions/history
+    """
+    groups = TransactionModel.get_history_groups(current_user["id"])
+    for g in groups:
+        g['transactions'] = TransactionModel.get_history_transactions(current_user["id"], g['archive_group'])
+    return jsonify({"history": groups}), 200
+
+def unarchive_month(current_user):
+    """
+    POST /api/transactions/unarchive
+    Accepts JSON with { "group": "History - Month 202X" }
+    """
+    data = request.get_json()
+    if not data or not data.get("group"):
+        return jsonify({"error": "Group name is required"}), 400
+    
+    group_name = data["group"]
+    rows = TransactionModel.unarchive_group(current_user["id"], group_name)
+    if rows == 0:
+        return jsonify({"error": "No transactions found for that group"}), 404
+        
+    return jsonify({"message": f"Successfully unarchived {rows} transactions from {group_name}"}), 200

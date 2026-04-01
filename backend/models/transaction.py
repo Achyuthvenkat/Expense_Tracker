@@ -38,7 +38,7 @@ class TransactionModel:
         cursor = conn.cursor()
 
         # Start with the base query; add WHERE clauses dynamically
-        query = "SELECT * FROM transactions WHERE user_id = ?"
+        query = "SELECT * FROM transactions WHERE user_id = ? AND is_archived = 0"
         params = [user_id]
 
         if category:
@@ -136,7 +136,7 @@ class TransactionModel:
             """SELECT
                 COALESCE(SUM(CASE WHEN type='income'  THEN amount ELSE 0 END), 0) AS total_income,
                 COALESCE(SUM(CASE WHEN type='expense' THEN amount ELSE 0 END), 0) AS total_expense
-               FROM transactions WHERE user_id = ?""",
+               FROM transactions WHERE user_id = ? AND is_archived = 0""",
             (user_id,)
         )
         row = cursor.fetchone()
@@ -164,7 +164,7 @@ class TransactionModel:
                 type,
                 SUM(amount) AS total
                FROM transactions
-               WHERE user_id = ?
+               WHERE user_id = ? AND is_archived = 0
                GROUP BY month, type
                ORDER BY month ASC""",
             (user_id,)
@@ -184,7 +184,7 @@ class TransactionModel:
         cursor.execute(
             """SELECT category, SUM(amount) AS total
                FROM transactions
-               WHERE user_id = ? AND type = 'expense'
+               WHERE user_id = ? AND type = 'expense' AND is_archived = 0
                GROUP BY category
                ORDER BY total DESC""",
             (user_id,)
@@ -204,7 +204,7 @@ class TransactionModel:
         cursor.execute(
             """SELECT date, SUM(amount) AS total
                FROM transactions
-               WHERE user_id = ? AND type = 'expense'
+               WHERE user_id = ? AND type = 'expense' AND is_archived = 0
                GROUP BY date
                ORDER BY date DESC""",
             (user_id,)
@@ -212,3 +212,82 @@ class TransactionModel:
         rows = cursor.fetchall()
         conn.close()
         return [dict(row) for row in rows]
+
+    @staticmethod
+    def archive_active_transactions(user_id, group_name):
+        """
+        Marks all active transactions for the user as archived and sets their archive_group.
+        Returns the number of transactions archived.
+        """
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute(
+            """UPDATE transactions
+               SET is_archived = 1, archive_group = ?
+               WHERE user_id = ? AND is_archived = 0""",
+            (group_name, user_id)
+        )
+        conn.commit()
+        rows_affected = cursor.rowcount
+        conn.close()
+        return rows_affected
+
+    @staticmethod
+    def get_history_groups(user_id):
+        """
+        Returns a list of unique archive groups and their totals.
+        """
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        # Get total income and total expense per group
+        cursor.execute(
+            """SELECT
+                archive_group,
+                SUM(CASE WHEN type='income' THEN amount ELSE 0 END) AS total_income,
+                SUM(CASE WHEN type='expense' THEN amount ELSE 0 END) AS total_expense,
+                MAX(date) as last_date
+               FROM transactions
+               WHERE user_id = ? AND is_archived = 1 AND archive_group IS NOT NULL
+               GROUP BY archive_group
+               ORDER BY last_date DESC
+            """,
+            (user_id,)
+        )
+        rows = cursor.fetchall()
+        conn.close()
+        return [dict(row) for row in rows]
+
+    @staticmethod
+    def get_history_transactions(user_id, archive_group):
+        """
+        Returns all archived transactions for a specific group.
+        """
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute(
+            """SELECT * FROM transactions
+               WHERE user_id = ? AND is_archived = 1 AND archive_group = ?
+               ORDER BY date DESC, created_at DESC""",
+            (user_id, archive_group)
+        )
+        rows = cursor.fetchall()
+        conn.close()
+        return [dict(row) for row in rows]
+
+    @staticmethod
+    def unarchive_group(user_id, group_name):
+        """
+        Restores an archived group by setting is_archived = 0 and archive_group = NULL.
+        """
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute(
+            """UPDATE transactions
+               SET is_archived = 0, archive_group = NULL
+               WHERE user_id = ? AND archive_group = ?""",
+            (user_id, group_name)
+        )
+        conn.commit()
+        rows_affected = cursor.rowcount
+        conn.close()
+        return rows_affected

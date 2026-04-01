@@ -20,12 +20,27 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    // Fetch dashboard data when the component mounts
+  const fetchData = () => {
+    setLoading(true);
     api.get("/transactions/dashboard")
       .then((res) => setData(res.data))
       .catch(() => setError("Failed to load dashboard data"))
       .finally(() => setLoading(false));
+  };
+
+  const handleArchive = async () => {
+    if (!window.confirm("Are you sure you want to archive the current month's transactions?")) return;
+    try {
+      await api.post("/transactions/archive");
+      alert("Month archived successfully!");
+      fetchData(); // refresh dashboard
+    } catch (err) {
+      alert(err.response?.data?.error || "Failed to archive");
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
   }, []); // empty array = run once on mount
 
   if (loading) return <div className="spinner" />;
@@ -35,14 +50,24 @@ export default function DashboardPage() {
 
   return (
     <div style={styles.page} className="fade-in">
-      {/* Greeting */}
-      <div style={styles.greeting}>
-        <h1 style={styles.greetingText}>
-          Good {getTimeOfDay()}, {user?.username} 👋
-        </h1>
-        <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
-          Here's your financial summary
-        </p>
+      <div style={styles.greetingContainer}>
+        <div style={styles.greeting}>
+          <h1 style={styles.greetingText}>
+            Good {getTimeOfDay()}, {user?.username} 👋
+          </h1>
+          <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
+            Here's your financial summary
+          </p>
+        </div>
+        {summary.total_income > 0 && summary.total_income === summary.total_expense && (
+          <button 
+            onClick={handleArchive} 
+            className="btn btn-primary"
+            style={{ alignSelf: "center", backgroundColor: "var(--accent)", color: "white" }}
+          >
+            Archive Month
+          </button>
+        )}
       </div>
 
       {/* Summary Cards */}
@@ -103,6 +128,7 @@ function getTimeOfDay() {
 
 const styles = {
   page: { display: "flex", flexDirection: "column", gap: "1.5rem" },
+  greetingContainer: { display: "flex", justifyContent: "space-between", alignItems: "center" },
   greeting: { marginBottom: "0.5rem" },
   greetingText: { fontSize: "1.6rem" },
   summaryGrid: {

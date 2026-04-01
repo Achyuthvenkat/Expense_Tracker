@@ -21,6 +21,7 @@ import RegisterPage from "./pages/RegisterPage";
 import DashboardPage from "./pages/DashboardPage";
 import AddTransactionPage from "./pages/AddTransactionPage";
 import TransactionsPage from "./pages/TransactionsPage";
+import HistoryPage from "./pages/HistoryPage";
 import "./styles/globals.css";
 
 // Layout component — renders the sidebar + main content wrapper for protected pages
@@ -67,6 +68,14 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <AppLayout><TransactionsPage /></AppLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/history"
+              element={
+                <ProtectedRoute>
+                  <AppLayout><HistoryPage /></AppLayout>
                 </ProtectedRoute>
               }
             />

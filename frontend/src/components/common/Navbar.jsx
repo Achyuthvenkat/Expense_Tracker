@@ -12,6 +12,7 @@ const NAV_LINKS = [
   { to: "/dashboard",    icon: "📊", label: "Dashboard" },
   { to: "/transactions", icon: "📋", label: "Transactions" },
   { to: "/add",          icon: "➕", label: "Add Transaction" },
+  { to: "/history",      icon: "📜", label: "History" },
 ];
 
 export default function Navbar() {

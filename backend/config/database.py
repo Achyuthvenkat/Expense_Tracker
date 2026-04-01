@@ -58,6 +58,17 @@ def init_db():
         )
     """)
 
+    # Try to add archiving columns if they don't exist (for existing databases)
+    try:
+        cursor.execute("ALTER TABLE transactions ADD COLUMN is_archived INTEGER DEFAULT 0")
+    except sqlite3.OperationalError:
+        pass # Column likely already exists
+
+    try:
+        cursor.execute("ALTER TABLE transactions ADD COLUMN archive_group TEXT")
+    except sqlite3.OperationalError:
+        pass # Column likely already exists
+
     conn.commit()
     conn.close()
     print("Database initialized successfully.")
